@@ -1,0 +1,126 @@
+#include "get_next_line.h"
+#include <stdlib.h>
+#include <unistd.h>
+
+void	readfrom(int fd, t_chunk **stash)
+{
+	t_chunk	*tmp;
+	char	*buf;
+	int		cntread;
+
+	buf = malloc(BUFFER_SIZE * sizeof(char));
+	if (buf == NULL)
+		return ;
+	cntread = 1;
+	tmp = NULL;
+	while (cntread > 0 && findnl(tmp) == -1)
+	{
+		cntread = read(fd, buf, BUFFER_SIZE);
+		if (cntread <= 0)
+			break ;
+		tmp = newchunk(buf, cntread);
+		if (tmp == NULL)
+		{
+			free(buf);
+			freestash(stash);
+			return ;
+		}
+		append(stash, tmp);
+	}
+	free(buf);
+	if (cntread < 0)
+		freestash(stash);
+}
+
+char	*extractnl(t_chunk *stash)
+{
+	char	*line;
+	t_chunk	*cur;
+	int		len;
+	int		posnl;
+
+	if (stash == NULL)
+		return (NULL);
+	len = 0;
+	cur = stash;
+	while (cur->next && findnl(cur) == -1)
+	{
+		len += cur->len;
+		cur = cur->next;
+	}
+	posnl = findnl(cur);
+	if (posnl == -1)
+		len += cur->len;
+	else
+		len += posnl + 1;
+	line = malloc((len + 1) * sizeof(char));
+	if (line == NULL)
+		return (NULL);
+	line[len] = '\0';
+	return (fillnl(stash, line, posnl));
+}
+
+char	*fillnl(t_chunk *cur, char *line, int posnl)
+{
+	int	offset;
+
+	offset = 0;
+	while (cur->next && findnl(cur) == -1)
+	{
+		move(cur->data, line + offset, cur->len);
+		offset += cur->len;
+		cur = cur->next;
+	}
+	if (posnl == -1)
+		move(cur->data, line + offset, cur->len);
+	else
+		move(cur->data, line + offset, posnl + 1);
+	return (line);
+}
+
+void	trimstash(t_chunk **stash)
+{
+	t_chunk	*cur;
+	t_chunk	*next;
+	int		posnl;
+	int		rest;
+
+	if (stash == NULL || (*stash) == NULL)
+		return ;
+	cur = *stash;
+	while (cur->next && findnl(cur) == -1)
+	{
+		next = cur->next;
+		freestash(&cur);
+		cur = next;
+	}
+	posnl = findnl(cur);
+	if (posnl == -1 || posnl + 1 == cur->len)
+	{
+		*stash = cur->next;
+		freestash(&cur);
+		return ;
+	}
+	rest = cur->len - (posnl + 1);
+	move(cur->data + posnl + 1, cur->data, rest);
+	cur->len = rest;
+	*stash = cur;
+}
+
+char	*get_next_line(int fd)
+{
+	static t_chunk	*stash = NULL;
+	char			*line;
+
+	if (fd < 0 || BUFFER_SIZE <= 0)
+		return (NULL);
+	if (findnl(stash) == -1)
+		readfrom(fd, &stash);
+	if (!stash)
+		return (NULL);
+	line = extractnl(stash);
+	if (!line)
+		return (freestash(&stash), NULL);
+	trimstash(&stash);
+	return (line);
+}
