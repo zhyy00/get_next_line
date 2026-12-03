@@ -11,6 +11,7 @@ typedef struct s_chunk
 {
 	char			*data;
 	int				len;
+	int				cap;
 	struct s_chunk	*next;
 }	t_chunk;
 
@@ -22,9 +23,9 @@ char	*fillnl(t_chunk *cur, char *line, int posnl);
 void	trimstash(t_chunk **stash);
 
 t_chunk	*newchunk(char *s, int len);
-void	append(t_chunk **head, t_chunk *chunk);
+int		append(t_chunk **stash, t_chunk **tail, char *buf, int len);
 void	freestash(t_chunk **stash);
-int		findnl(t_chunk *chunk);
+int		findnl(char *s, int len);
 void	move(char *from, char *to, int len);
 
 #endif

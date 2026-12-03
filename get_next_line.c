@@ -4,7 +4,6 @@
 
 void	readfrom(int fd, t_chunk **stash)
 {
-	t_chunk	*tmp;
 	t_chunk	*tail;
 	char	*buf;
 	int		cntread;
@@ -16,20 +15,15 @@ void	readfrom(int fd, t_chunk **stash)
 	while (tail && tail->next)
 		tail = tail->next;
 	cntread = 1;
-	tmp = NULL;
-	while (cntread > 0 && findnl(tmp) == -1)
+	while (cntread > 0)
 	{
 		cntread = read(fd, buf, BUFFER_SIZE);
 		if (cntread <= 0)
 			break ;
-		tmp = newchunk(buf, cntread);
-		if (tmp == NULL)
+		if (!append(stash, &tail, buf, cntread))
 			return (free(buf), freestash(stash));
-		if (!(*stash))
-			*stash = tmp;
-		else
-			tail->next = tmp;
-		tail = tmp;
+		if (findnl(buf, cntread) != -1)
+			break ;
 	}
 	free(buf);
 	if (cntread < 0)
@@ -47,12 +41,12 @@ char	*extractnl(t_chunk *stash)
 		return (NULL);
 	len = 0;
 	cur = stash;
-	while (cur->next && findnl(cur) == -1)
+	while (cur->next && findnl(cur->data, cur->len) == -1)
 	{
 		len += cur->len;
 		cur = cur->next;
 	}
-	posnl = findnl(cur);
+	posnl = findnl(cur->data, cur->len);
 	if (posnl == -1)
 		len += cur->len;
 	else
@@ -69,7 +63,7 @@ char	*fillnl(t_chunk *cur, char *line, int posnl)
 	int	offset;
 
 	offset = 0;
-	while (cur->next && findnl(cur) == -1)
+	while (cur->next && findnl(cur->data, cur->len) == -1)
 	{
 		move(cur->data, line + offset, cur->len);
 		offset += cur->len;
@@ -92,18 +86,19 @@ void	trimstash(t_chunk **stash)
 	if (stash == NULL || (*stash) == NULL)
 		return ;
 	cur = *stash;
-	while (cur->next && findnl(cur) == -1)
+	while (cur->next && findnl(cur->data, cur->len) == -1)
 	{
 		next = cur->next;
 		free(cur->data);
 		free(cur);
 		cur = next;
 	}
-	posnl = findnl(cur);
+	posnl = findnl(cur->data, cur->len);
 	if (posnl == -1 || posnl + 1 == cur->len)
 	{
 		*stash = cur->next;
-		freestash(&cur);
+		free(cur->data);
+		free(cur);
 		return ;
 	}
 	rest = cur->len - (posnl + 1);
@@ -119,7 +114,7 @@ char	*get_next_line(int fd)
 
 	if (fd < 0 || BUFFER_SIZE <= 0)
 		return (NULL);
-	if (findnl(stash) == -1)
+	if (!stash || findnl(stash->data, stash->len) == -1)
 		readfrom(fd, &stash);
 	if (!stash)
 		return (NULL);

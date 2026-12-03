@@ -4,36 +4,45 @@
 t_chunk	*newchunk(char *s, int len)
 {
 	t_chunk	*c;
+	int		cap;
 
 	if (len <= 0)
 		return (NULL);
+	cap = 4096;
+	if (len > cap)
+		cap = len;
 	c = malloc(sizeof(t_chunk));
 	if (c == NULL)
 		return (NULL);
-	c->data = malloc(len * sizeof(char));
+	c->data = malloc(cap * sizeof(char));
 	if (c-> data == NULL)
-		return (free(c), c = NULL, NULL);
+		return (free(c), NULL);
 	move(s, c->data, len);
 	c->len = len;
+	c->cap = cap;
 	c->next = NULL;
 	return (c);
 }
 
-void	append(t_chunk **head, t_chunk *chunk)
+int	append(t_chunk **stash, t_chunk **tail, char *buf, int len)
 {
-	t_chunk	*last;
+	t_chunk	*tmp;
 
-	if (chunk == NULL)
-		return ;
-	if ((*head) == NULL)
-		*head = chunk;
-	else
+	if (tail && *tail && ((*tail)->len + len <= (*tail)->cap))
 	{
-		last = *head;
-		while (last->next)
-			last = last->next;
-		last->next = chunk;
+		move(buf, (*tail)->data + (*tail)->len, len);
+		(*tail)->len += len;
+		return (1);
 	}
+	tmp = newchunk(buf, len);
+	if (tmp == NULL)
+		return (0);
+	if (!stash || !(*stash))
+		(*stash) = tmp;
+	else
+		(*tail)->next = tmp;
+	(*tail) = tmp;
+	return (1);
 }
 
 void	freestash(t_chunk **stash)
@@ -54,16 +63,16 @@ void	freestash(t_chunk **stash)
 	*stash = NULL;
 }
 
-int	findnl(t_chunk *chunk)
+int	findnl(char *s, int len)
 {
 	int	pos;
 
-	if (chunk == NULL)
+	if (s == NULL)
 		return (-1);
 	pos = 0;
-	while (pos < chunk->len)
+	while (pos < len)
 	{
-		if (chunk->data[pos] == '\n')
+		if (s[pos] == '\n')
 			return (pos);
 		pos++;
 	}
