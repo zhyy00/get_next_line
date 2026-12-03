@@ -5,12 +5,16 @@
 void	readfrom(int fd, t_chunk **stash)
 {
 	t_chunk	*tmp;
+	t_chunk	*tail;
 	char	*buf;
 	int		cntread;
 
 	buf = malloc(BUFFER_SIZE * sizeof(char));
 	if (buf == NULL)
-		return ;
+		return (freestash(stash));
+	tail = *stash;
+	while (tail && tail->next)
+		tail = tail->next;
 	cntread = 1;
 	tmp = NULL;
 	while (cntread > 0 && findnl(tmp) == -1)
@@ -20,12 +24,12 @@ void	readfrom(int fd, t_chunk **stash)
 			break ;
 		tmp = newchunk(buf, cntread);
 		if (tmp == NULL)
-		{
-			free(buf);
-			freestash(stash);
-			return ;
-		}
-		append(stash, tmp);
+			return (free(buf), freestash(stash));
+		if (!(*stash))
+			*stash = tmp;
+		else
+			tail->next = tmp;
+		tail = tmp;
 	}
 	free(buf);
 	if (cntread < 0)
@@ -91,7 +95,8 @@ void	trimstash(t_chunk **stash)
 	while (cur->next && findnl(cur) == -1)
 	{
 		next = cur->next;
-		freestash(&cur);
+		free(cur->data);
+		free(cur);
 		cur = next;
 	}
 	posnl = findnl(cur);
