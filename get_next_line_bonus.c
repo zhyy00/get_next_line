@@ -1,3 +1,15 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   get_next_line_bonus.c                              :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: yaozhou <yaozhou@student.42vienna.com      +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/07 18:20:33 by yaozhou           #+#    #+#             */
+/*   Updated: 2026/12/07 19:14:13 by yaozhou          ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #include "get_next_line_bonus.h"
 #include <stdlib.h>
 #include <unistd.h>
@@ -95,12 +107,7 @@ void	trimstash(t_chunk **stash)
 	}
 	posnl = findnl(cur->data, cur->len);
 	if (posnl == -1 || posnl + 1 == cur->len)
-	{
-		*stash = cur->next;
-		free(cur->data);
-		free(cur);
-		return ;
-	}
+		return (*stash = cur->next, free(cur->data), free(cur));
 	rest = cur->len - (posnl + 1);
 	move(cur->data + posnl + 1, cur->data, rest);
 	cur->len = rest;
@@ -112,7 +119,7 @@ char	*get_next_line(int fd)
 	static t_chunk	*stash[1024];
 	char			*line;
 
-	if (fd < 0 || fd>=1024 || BUFFER_SIZE <= 0)
+	if (fd < 0 || fd >= 1024 || BUFFER_SIZE <= 0)
 		return (freestash(&stash[fd]), NULL);
 	if (!stash[fd] || findnl(stash[fd]->data, stash[fd]->len) == -1)
 		readfrom(fd, &stash[fd]);

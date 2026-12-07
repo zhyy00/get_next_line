@@ -1,3 +1,15 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   get_next_line.c                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: yaozhou <yaozhou@student.42vienna.com      +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/07 18:20:10 by yaozhou           #+#    #+#             */
+/*   Updated: 2026/12/07 19:11:48 by yaozhou          ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #include "get_next_line.h"
 #include <stdlib.h>
 #include <unistd.h>
@@ -95,12 +107,7 @@ void	trimstash(t_chunk **stash)
 	}
 	posnl = findnl(cur->data, cur->len);
 	if (posnl == -1 || posnl + 1 == cur->len)
-	{
-		*stash = cur->next;
-		free(cur->data);
-		free(cur);
-		return ;
-	}
+		return (*stash = cur->next, free(cur->data), free(cur), (void)0);
 	rest = cur->len - (posnl + 1);
 	move(cur->data + posnl + 1, cur->data, rest);
 	cur->len = rest;
