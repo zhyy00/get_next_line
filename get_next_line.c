@@ -6,9 +6,9 @@ void	readfrom(int fd, t_chunk **stash)
 {
 	t_chunk	*tail;
 	char	*buf;
-	int		cntread;
+	ssize_t	cntread;
 
-	buf = malloc(BUFFER_SIZE * sizeof(char));
+	buf = malloc((size_t)BUFFER_SIZE * sizeof(char));
 	if (buf == NULL)
 		return (freestash(stash));
 	tail = *stash;
@@ -113,7 +113,7 @@ char	*get_next_line(int fd)
 	char			*line;
 
 	if (fd < 0 || BUFFER_SIZE <= 0)
-		return (NULL);
+		return (freestash(&stash), NULL);
 	if (!stash || findnl(stash->data, stash->len) == -1)
 		readfrom(fd, &stash);
 	if (!stash)

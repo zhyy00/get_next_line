@@ -15,7 +15,7 @@ t_chunk	*newchunk(char *s, int len)
 	if (c == NULL)
 		return (NULL);
 	c->data = malloc(cap * sizeof(char));
-	if (c-> data == NULL)
+	if (c->data == NULL)
 		return (free(c), NULL);
 	move(s, c->data, len);
 	c->len = len;
